@@ -1,0 +1,196 @@
+---
+import { Image } from 'astro:assets';
+import markLight from '../assets/marks/p-5a-light.png';
+import markDark from '../assets/marks/p-5a-dark.png';
+import { nav } from '../data/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => path === href.replace(/\/$/, '');
+---
+<header class="nav">
+  <div class:list={['wrap nav-inner', { 'no-links': nav.length === 0 }]}>
+    <a class="brand" href="/" aria-label="Phenom, home">
+      <span class="brand-mark" aria-hidden="true">
+        <Image src={markLight} alt="" width={36} height={36} densities={[1, 2]} class="mark-light" loading="eager" />
+        <Image src={markDark} alt="" width={36} height={36} densities={[1, 2]} class="mark-dark" loading="eager" />
+      </span>
+    </a>
+    {nav.length > 0 && (
+      <nav aria-label="Main">
+        <ul class="nav-links">
+          {nav.map((n) => (
+            <li><a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <div class="nav-actions">
+      <!-- light / dark; shown once theme.ts runs (hidden without JavaScript) -->
+      <button type="button" class="theme-btn" data-theme-toggle aria-label="Switch to dark mode" hidden>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .nav-inner {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: 'brand cta' 'links links';
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-block: 14px 10px;
+  }
+  /* no page links for now: brand and actions on one row at every width */
+  .nav-inner.no-links {
+    grid-template-areas: 'brand cta';
+    grid-template-columns: auto auto;
+    height: var(--nav-h);
+    padding-block: 0;
+  }
+  @media (min-width: 760px) {
+    .nav-inner {
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas: 'brand links cta';
+      padding-block: 18px;
+    }
+  }
+  .brand {
+    grid-area: brand;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--rule);
+    overflow: hidden;
+  }
+  .brand-mark :global(img) {
+    width: 36px;
+    height: 36px;
+  }
+  nav {
+    grid-area: links;
+  }
+  .nav-links {
+    list-style: none;
+    display: flex;
+    gap: 4px 22px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  @media (min-width: 760px) {
+    .nav-links {
+      justify-content: center;
+      gap: 32px;
+    }
+  }
+  .nav-links a {
+    display: inline-block;
+    padding: 8px 0;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .nav-links a:hover,
+  .nav-links a[aria-current='page'] {
+    border-bottom-color: currentColor;
+  }
+  .nav-actions {
+    grid-area: cta;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .theme-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    color: var(--ink);
+    background: none;
+    border: 1px solid var(--rule);
+    cursor: pointer;
+  }
+  .theme-btn[hidden] {
+    display: none;
+  }
+  .theme-btn:hover {
+    border-color: var(--ink);
+  }
+  /* the half-filled circle turns over in dark mode */
+  :global(:root[data-theme='dark']) .theme-btn svg {
+    transform: rotate(180deg);
+  }
+  .nav-cta {
+    min-height: 42px;
+    padding: 10px 14px;
+  }
+  /* phones: the toggle and the CTA share the row with the brand */
+  @media (max-width: 520px) {
+    .nav-cta {
+      padding: 8px 10px;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      gap: 8px;
+    }
+    .nav-cta .arrow {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .nav-inner {
+      column-gap: 8px;
+    }
+    .nav-cta {
+      padding: 8px 10px;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      gap: 8px;
+    }
+    .nav-cta .arrow {
+      display: none;
+    }
+    .theme-btn {
+      width: 38px;
+      height: 38px;
+    }
+    .nav-actions {
+      gap: 6px;
+    }
+    .brand {
+      gap: 8px;
+    }
+  }
+  .nav-cta[aria-current='page'] {
+    background: transparent;
+    color: var(--ink);
+  }
+  .mark-dark {
+    display: none;
+  }
+  :global(:root[data-theme='dark']) .mark-light {
+    display: none;
+  }
+  :global(:root[data-theme='dark']) .mark-dark {
+    display: block;
+  }
+</style>

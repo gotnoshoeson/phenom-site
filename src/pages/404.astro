@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import Sketch from '../components/Sketch.astro';
+import SectionHead from '../components/SectionHead.astro';
+import shadow from '../assets/fallbacks/1b_shadow_404.png';
+import shadowM from '../assets/fallbacks/1b_shadow_404_m.png';
+---
+<Base title="Page not found" sheet="404 · Not found" noindex slim>
+  <section class="section wrap page-top" aria-labelledby="page-title">
+    <SectionHead code="404" title="Page not found" as="h1" id="page-title" />
+    <Sketch
+      name="sun"
+      code="1b"
+      title="Shadow"
+      rule="the letters dissolve into light; only their cast shadows are drawn, hatched at 45°"
+      hint="move the sun"
+      hintTouch="tap to set the sun"
+      alt="The number 404 drawn only by its hatched cast shadow; the shadow turns with the sun."
+      fallback={shadow}
+      fallbackMobile={shadowM}
+      aspect="36 / 14"
+      aspectMobile="3 / 2"
+      opts={{ subject: 'word', lines: ['404'], idle: 'drift', core: false, spacing: 5, fitW: 0.62, fitH: 0.52, fitWNarrow: 0.84, fitHNarrow: 0.6, spacingNarrow: 3.4, shadowMaxNarrow: 0.32, offsetY: -0.06, shadowMax: 0.2, driftAmp: 0.35, driftAmpNarrow: 0.2, ghost: 0.25 }}
+      widths={[480, 960, 1440]}
+      quality={70}
+    />
+    <div class="body">
+      <p class="lede">This page is in the shade. The site is under construction; home is this way.</p>
+      <div class="btn-row">
+        <a class="btn btn-solid" href="/">Home <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .body {
+    display: grid;
+    gap: 24px;
+    margin-top: 36px;
+  }
+</style>

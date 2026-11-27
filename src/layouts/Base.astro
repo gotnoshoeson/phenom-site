@@ -1,0 +1,111 @@
+---
+import '@fontsource/montserrat/latin-900.css';
+import '@fontsource/instrument-sans/latin-400.css';
+import '@fontsource/instrument-sans/latin-500.css';
+import '@fontsource/instrument-sans/latin-600.css';
+import '@fontsource/instrument-sans/latin-400-italic.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '../styles/global.css';
+// the wordmark face: the nav and every sketch mask wait on it, so fetch it first
+import montserrat900 from '@fontsource/montserrat/files/montserrat-latin-900-normal.woff2?url';
+import Nav from '../components/Nav.astro';
+import Footer, { type Cta } from '../components/Footer.astro';
+import { site, cities } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  sheet: string;
+  ogImage?: string;
+  noindex?: boolean;
+  /** the next step, set in the page's title block (footer) */
+  cta?: Cta;
+  /** the title block's Service area cell (off where the page has its own section) */
+  area?: boolean;
+  /** a minimal title block: the service area only */
+  slim?: boolean;
+}
+const { title, description = site.description, sheet, ogImage = '/og.jpg', noindex = false, cta, area, slim } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · Designed to be felt`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const og = new URL(ogImage, site.url).href;
+const ogAlt = 'The word PHENOM drawn by thousands of fine lines flowing inside the letters, like wood grain, above the line Phenom · Designed to be felt.';
+// Structured data for a local service business (ProfessionalService). No email or
+// telephone: VideoAsk is the only intake.
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: site.name,
+  url: site.url,
+  description: site.description,
+  slogan: site.tagline,
+  logo: new URL('/icon-512.png', site.url).href,
+  image: og,
+  areaServed: cities.map((c) => ({ '@type': 'City', name: `${c}, CA` })),
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <link rel="preload" href={montserrat900} as="font" type="font/woff2" crossorigin />
+    <meta name="description" content={description} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f1f1ef" />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark-32.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={og} />
+    <meta name="twitter:image:alt" content={ogAlt} />
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(ld)} />}
+
+    <script is:inline>
+      // scripted effects (reveals) only hide content when JavaScript is running
+      document.documentElement.classList.add('js');
+      try {
+        var t = localStorage.getItem('phenom-theme');
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+      // light is the default; the attribute is set either way so CSS has one switch
+      if (!document.documentElement.hasAttribute('data-theme')) document.documentElement.setAttribute('data-theme', 'light');
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Nav />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer sheet={sheet} cta={cta} area={area} slim={slim} />
+    <script>
+      import '../scripts/sketches.ts';
+      import '../scripts/theme.ts';
+      import '../scripts/videoask.ts';
+    </script>
+    <script>
+      import '../scripts/reveal.ts';
+    </script>
+  </body>
+</html>

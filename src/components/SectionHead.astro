@@ -1,0 +1,16 @@
+---
+interface Props {
+  code: string;
+  title: string;
+  aside?: string;
+  id?: string;
+  /** 'div' when the page's real headline is set elsewhere (inner page tops) */
+  as?: 'h1' | 'h2' | 'div';
+}
+const { code, title, aside, id, as: Tag = 'h2' } = Astro.props;
+---
+<div class="sheet-head">
+  <span class="code" aria-hidden="true">{code}</span>
+  <Tag class="title" id={id}>{title}</Tag>
+  {aside && <span class="aside">{aside}</span>}
+</div>

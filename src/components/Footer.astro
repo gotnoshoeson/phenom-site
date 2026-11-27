@@ -1,0 +1,263 @@
+---
+/**
+ * The page's one title block, drawn like the title block of a drawing sheet: the
+ * next step (or, on pages that are themselves the next step, the studio) on the
+ * left; sheet, project, studio, contact, service area, sheet index and revision
+ * cells on the right (no contact cell: VideoAsk is the only intake); the copyright line under it.
+ */
+import Ph from './Ph.astro';
+import { site, ph, cities, nav, videoAsk, ctaLabel } from '../data/site';
+
+export interface Cta {
+  heading: string;
+  lede?: string;
+  href?: string;
+  action?: string;
+}
+interface Props {
+  /** e.g. "01 · Home" */
+  sheet: string;
+  cta?: Cta;
+  /** show the Service area cell (off where the page already has a service-area section) */
+  area?: boolean;
+  /** just the service area: no studio block, no call to action.
+   *  Never add contact details: VideoAsk is the only way in. */
+  slim?: boolean;
+}
+const { sheet, cta, area = true, slim = false } = Astro.props;
+const [num, ...rest] = sheet.split(' · ');
+const title = rest.join(' · ') || num;
+const numbered = /^\d\d$/.test(num);
+const sheets = [{ href: '/', label: 'Home' }, ...nav];
+const here = Astro.url.pathname.replace(/index\.html$/, '');
+const year = new Date().getFullYear();
+const href = cta?.href ?? videoAsk.href;
+const action = cta?.action ?? ctaLabel;
+---
+<footer class="footer">
+  <div class="wrap">
+    {slim ? (
+      <dl class="cells slim">
+        <div class="full"><dt>Service area</dt><dd><ul class="city-cols">{cities.map((c) => <li>{c}</li>)}</ul></dd></div>
+      </dl>
+    ) : (
+    <div class:list={['sheet', { 'no-cta': !cta }]}>
+      <div class:list={['sheet-main', { 'hatch-ground': cta }]}>
+        {cta ? (
+          <>
+            <!-- a veiled card on a cross-hatched ground -->
+            <div class="cta-card">
+              <span class="label">Next step</span>
+              <h2 id="next-step" class="next-head">{cta.heading}</h2>
+              {cta.lede && <p class="body-copy">{cta.lede}</p>}
+              <a class="btn btn-solid" href={href} target={videoAsk.ready ? '_blank' : undefined} rel="noopener" aria-haspopup={videoAsk.ready && videoAsk.mode === 'modal' && href === videoAsk.href ? 'dialog' : undefined} data-videoask={href === videoAsk.href ? '' : undefined}>{action} <span class="arrow" aria-hidden="true">→</span></a>
+              {!videoAsk.ready && <p class="mono small muted">Opens <Ph text={ph.videoAskUrl} /></p>}
+            </div>
+          </>
+        ) : (
+          <>
+            <span class="label">Studio</span>
+            <p class="sheet-studio"><strong>{site.name}</strong><br />Design of Spaces<br />ADUs, additions, new homes</p>
+            <p class="mono small muted">{site.tagline}</p>
+          </>
+        )}
+      </div>
+      <dl class="cells">
+        <div class="c-sheet l"><dt>Sheet</dt><dd>{num}{numbered && <span class="of"> / {String(sheets.length).padStart(2, "0")}</span>}</dd></div>
+        <div><dt>Title</dt><dd>{title}</dd></div>
+        <div class="full"><dt>Project</dt><dd>Yours: a remodel, an ADU, an addition or a new home</dd></div>
+        {cta && <div class="full"><dt>Studio</dt><dd>{site.name}<br />Design of Spaces</dd></div>}
+        {area && (
+          <div class="full"><dt>Service area</dt><dd><ul class="city-cols">{cities.map((c) => <li>{c}</li>)}</ul></dd></div>
+        )}
+        {sheets.length > 1 && <div class="full">
+          <dt>Sheets</dt>
+          <dd>
+            <ol class="sheet-index">
+              {sheets.map((n, i) => (
+                <li><a href={n.href} aria-current={here === n.href ? 'page' : undefined}><span class="n">{String(i + 1).padStart(2, '0')}</span> {n.label}</a></li>
+              ))}
+            </ol>
+          </dd>
+        </div>}
+        <div class="l"><dt>Rev.</dt><dd>0 · Issued for inquiry</dd></div>
+        <div><dt>Drawn by</dt><dd>{site.name} · N.T.S.</dd></div>
+      </dl>
+    </div>
+    )}
+
+    <div class="baseline">
+      <div class="meta">
+        <span>© {year} {site.name} · {site.domain}</span>
+        {cta && <span class="tag">{site.tagline}</span>}
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: var(--space);
+    padding-block: 0 40px;
+  }
+  .sheet {
+    display: grid;
+    border: 1px solid var(--rule-strong);
+  }
+  @media (min-width: 900px) {
+    .sheet {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+  .sheet-main {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+    align-content: start;
+    padding: clamp(20px, 3.5vw, 40px);
+  }
+  /* three text styles on Home: Lead (this), Label (mono 13px) and the hero's Design of Spaces */
+
+  .cta-card {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+    padding: clamp(18px, 3vw, 32px);
+    background: var(--veil-strong);
+    border: 1px solid var(--rule);
+  }
+  .next-head {
+    font-size: var(--step-1);
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0;
+    max-width: 34ch;
+  }
+  .sheet-studio {
+    font-size: var(--step-1);
+    line-height: 1.35;
+  }
+  .sheet-studio strong {
+    font-weight: 600;
+  }
+  .cells {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    border-top: 1px solid var(--rule-strong);
+    font-family: var(--mono);
+    font-size: var(--step--1);
+  }
+  @media (min-width: 900px) {
+    .cells {
+      border-top: 0;
+      border-left: 1px solid var(--rule-strong);
+    }
+  }
+  .cells > div {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    min-width: 0;
+  }
+  .cells > .l {
+    border-right: 1px solid var(--rule);
+  }
+  .cells > .full {
+    grid-column: 1 / -1;
+  }
+  /* the last row (Rev. and Drawn by) sits on the sheet border */
+  .cells > div:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+  /* phones: Rev. and Drawn by stack, each on its own full-width row */
+  @media (max-width: 559px) {
+    .cells > div:nth-last-child(-n + 2) {
+      grid-column: 1 / -1;
+      border-right: 0;
+    }
+    .cells > div:nth-last-child(2) {
+      border-bottom: 1px solid var(--rule);
+    }
+  }
+  .cells dt {
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cells dd {
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: 0.06em;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  /* slim: just the service area, in one bordered strip */
+  .cells.slim {
+    border: 1px solid var(--rule-strong);
+  }
+  .cells.slim > .full {
+    border-bottom: 0;
+  }
+  @media (min-width: 900px) {
+    .cells.slim .city-cols {
+      columns: 4;
+    }
+  }
+  .cells .of {
+    color: var(--muted);
+  }
+  /* cities in columns of mono lines: no separators, so no line ends on one */
+  .city-cols {
+    list-style: none;
+    columns: 2;
+    column-gap: 16px;
+  }
+  .city-cols li {
+    break-inside: avoid;
+  }
+  @media (min-width: 560px) and (max-width: 899px) {
+    .city-cols {
+      columns: 3;
+    }
+  }
+  .sheet-index {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .sheet-index a {
+    display: inline-block;
+    padding: 6px 0;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .sheet-index a:hover {
+    border-bottom-color: currentColor;
+  }
+  .sheet-index a[aria-current='page'] {
+    border-bottom-color: currentColor;
+  }
+  .sheet-index .n {
+    color: var(--muted);
+  }
+  .baseline {
+    display: grid;
+    gap: 14px;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    align-items: center;
+  }
+</style>

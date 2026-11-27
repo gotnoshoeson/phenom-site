@@ -1,0 +1,138 @@
+---
+import Base from '../layouts/Base.astro';
+import Sketch from '../components/Sketch.astro';
+import sun from '../assets/fallbacks/4c_sun_hero.png';
+import sunStacked from '../assets/fallbacks/4c_sun_stacked.png';
+import { site } from '../data/site';
+
+// Home is the whole site for now: the hero, then an "Under construction" note.
+// No call to action yet (VideoAsk stays wired in src/scripts/videoask.ts for later).
+// Work, Services, Studio and Start are switched off (see `nav` in src/data/site.ts).
+---
+<Base
+  sheet="01 · Home"
+  description={site.description}
+  slim
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <!-- the first screen is PHENOM alone: the window's height less the sticky nav -->
+    <div class="hero-stage" data-word-host>
+      <Sketch
+        name="sun"
+        code="4c"
+        title="Low sun"
+        rule="the letters dissolve into light; only their long cast shadows are drawn"
+        alt="PHENOM, drawn only by its own hatched shadows."
+        fallback={sun}
+        fallbackMobile={sunStacked}
+        fit="contain"
+        mobileMedia="(max-aspect-ratio: 3/2)"
+        opts={{ subject: 'word', lines: ['PHENOM'], linesNarrow: ['PHE', 'NOM'], idle: 'drift', core: true, spacing: 5, fitW: 0.62, fitH: 0.5, fitWNarrow: 0.52, fitHNarrow: 0.4, spacingNarrow: 3.2, offsetY: -0.05, shadowMax: 0.95, shadowMaxNarrow: 0.6, driftBase: 0.32, driftAmp: 0.18, driftAmpNarrow: 0.12 }}
+        caption={false}
+        bare
+        eager
+        sizes="100vw"
+        class="hero-sketch"
+      />
+      <h1 id="hero-title" class="hero-sub"><span class="sr-only">Phenom: </span>Design of Spaces</h1>
+    </div>
+    <!-- the panel slides up over the pinned hero: translucent paper, so the moving
+         shadows stay faintly visible through it -->
+    <div class="panel">
+      <div class="panel-edge hatch-band" aria-hidden="true"></div>
+    <div class="wrap hero-below">
+      <p class="label uc-note">Under construction</p>
+    </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero-stage {
+    height: calc(100vh - var(--nav-h) - 1px);
+    height: calc(100svh - var(--nav-h) - 1px);
+    min-height: 320px;
+  }
+  /* the hero stays pinned under the nav while the panel scrolls up over it */
+  .hero-stage {
+    position: sticky;
+    top: calc(var(--nav-h) + 1px);
+    z-index: 0;
+  }
+  .panel {
+    position: relative;
+    z-index: 1;
+    background: var(--veil);
+    border-top: 1px solid var(--rule);
+  }
+  /* a narrow strip of drifting hatch along the panel's top edge */
+  .panel-edge {
+    height: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  /* the sketch fills the stage exactly; its canvas sizes itself to the stage */
+  .hero-stage :global(.hero-sketch) {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .hero-stage :global(.hero-sketch .sketch-stage) {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  /* the still render (reduced motion, no JavaScript) sits in a centred box the
+     size of the live word: letters at about 62% of the width (52% stacked), the
+     box 46% of the height, so the label below never meets it */
+  .hero-stage :global(.hero-sketch .sketch-fallback img) {
+    position: absolute;
+    top: 27%;
+    left: 11.5%;
+    width: 77%;
+    height: 46%;
+  }
+  @media (max-aspect-ratio: 3/2) {
+    .hero-stage :global(.hero-sketch .sketch-fallback img) {
+      left: 16%;
+      width: 68%;
+    }
+  }
+  /* portrait phones: the word is width-bound, so the box is shorter */
+  @media (max-aspect-ratio: 3/4) {
+    .hero-stage :global(.hero-sketch .sketch-fallback img) {
+      top: 36%;
+      height: 28%;
+    }
+  }
+  /* centred under the word, just clear of the lowest shadow; the sun sketch sets
+     --word-below, and the fallbacks are close to these defaults */
+  .hero-sub {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--word-below, 73%) + clamp(14px, 2vw, 24px));
+    margin: 0;
+    text-align: center;
+    pointer-events: none;
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: var(--step-1);
+    line-height: 1.3;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  @media (max-aspect-ratio: 3/2) {
+    .hero-sub {
+      top: calc(var(--word-below, 73%) + 14px);
+    }
+  }
+  @media (max-aspect-ratio: 3/4) {
+    .hero-sub {
+      top: calc(var(--word-below, 64%) + 14px);
+    }
+  }
+  .hero-below {
+    padding-block: clamp(40px, 7vw, 88px);
+    text-align: center;
+  }
+</style>

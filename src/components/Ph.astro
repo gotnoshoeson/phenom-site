@@ -1,0 +1,8 @@
+---
+/** Inline placeholder for data we do not have yet. */
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+<span class="ph" data-placeholder>{text}</span>
