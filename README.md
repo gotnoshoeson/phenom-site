@@ -50,7 +50,9 @@ src/
     sun.ts              1b / 4c: letters drawn only by their hatched cast shadows
   assets/
     marks/              the nav P (light, dark)
-    fallbacks/          still renders matching each live sketch's framing
+    fallbacks/          still renders matching each live sketch's framing (4c_sun_column.png is
+                        the phone hero; it follows the hero's *Tall options, so re-render it
+                        if those change)
   styles/global.css     tokens (light + dark), layout, sketch styles
 public/                 favicons, og.jpg, robots.txt, site.webmanifest
 scripts/                postbuild prune, review server, screenshot script
@@ -63,7 +65,7 @@ The images in `src/assets` and `public/` are rendered from Phenom's brand studie
 
 | Where | Study | Process | Interaction |
 |---|---|---|---|
-| Home hero | 4c Low sun | PHENOM (PHE over NOM on narrow screens) drawn only by its long hatched cast shadows; the letters themselves are left as light | the pointer moves the sun; a tap sets it for 4 s; otherwise it drifts slowly |
+| Home hero | 4c Low sun | PHENOM drawn only by its hatched cast shadows; the letters themselves are left as light. A long shadow hatched one way, and a cross-hatched core next to each letter that is always 45% of the long shadow's length (`coreRatio`), so both grow and shrink together. One line on landscape and squarish screens; on portrait phones (stage width / height under 0.75) the letters stack one per line in a column (the `*Tall` options in `index.astro`) | the pointer moves the sun; a tap sets it for 4 s; otherwise it drifts slowly |
 | 404 | 1b Shadow | "404" drawn only by its single-hatched shadow, with a faint outline of the numerals (`ghost`) so they read at any sun angle | the sun drifts; a tap sets it for 4 s; rests after about 20 s with no pointer |
 
 Shadow edges: the forms are cast from a hard-edged (thresholded) mask and cut out with the same mask grown by 1px, so no partial alpha is left along lit edges for the hatch to turn into a dotted outline.

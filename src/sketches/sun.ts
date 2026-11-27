@@ -12,11 +12,29 @@ interface Opts {
   lines?: string[];
   /** word mode on narrow stages (width / height under 1.7), e.g. ['PHE', 'NOM'] */
   linesNarrow?: string[];
+  /**
+   * word mode on tall stages (width / height under `tallBelow`), e.g. one letter per
+   * line. The other *Tall settings apply only then, and fall back to *Narrow.
+   */
+  linesTall?: string[];
+  /** the width / height below which a stage counts as tall (default 0.75) */
+  tallBelow?: number;
+  fitWTall?: number;
+  fitHTall?: number;
+  offsetYTall?: number;
+  offsetXTall?: number;
+  /** space between lines on tall stages, as a share of the type size (default 0.3) */
+  gapTall?: number;
+  spacingTall?: number;
+  shadowMaxTall?: number;
+  driftAmpTall?: number;
   /** what moves the sun when the pointer is away: page scroll, a slow drift, or the solar controls */
   idle?: 'scroll' | 'drift' | 'solar';
   spacing?: number;
   /** cross-hatched core close to each form (4c). 1b has a single hatch. */
   core?: boolean;
+  /** the core's length as a share of the long shadow's, so both grow and shrink together (default 0.45) */
+  coreRatio?: number;
   /** solar mode: city name -> latitude in degrees north */
   cities?: Record<string, number>;
   /** word mode: share of the width / height the letters may fill */
@@ -30,7 +48,7 @@ interface Opts {
   /** word mode: shift the letters left (negative) or right, as a share of the width; e.g. to leave room for long shadows */
   offsetX?: number;
   offsetXNarrow?: number;
-  /** word mode: longest shadow as a share of the letters' cap height (default: 0.36 of the stage) */
+  /** word mode: longest shadow as a share of one letter's cap height (default: 0.36 of the stage) */
   shadowMax?: number;
   /** narrow stages: hatch spacing and shadow length, scaled to the smaller letters */
   spacingNarrow?: number;
@@ -158,6 +176,17 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
   const readout = stage.closest('figure')?.querySelector<HTMLElement>('[data-readout]') ?? null;
   const subject = opts.subject ?? 'plan';
 
+  /** 'tall' (only with linesTall), 'narrow' (width / height under 1.7) or 'wide' */
+  const layout = (w: number, h: number) =>
+    opts.linesTall && w / h < (opts.tallBelow ?? 0.75) ? 'tall' : w / h < 1.7 ? 'narrow' : 'wide';
+  /** the setting for this stage's layout: tall falls back to narrow, narrow to the base value */
+  function pick<T>(w: number, h: number, base: T | undefined, narrow: T | undefined, tall?: T): T | undefined {
+    const l = layout(w, h);
+    if (l === 'tall' && tall !== undefined) return tall;
+    if (l !== 'wide' && narrow !== undefined) return narrow;
+    return base;
+  }
+
   const mk = (w: number, h: number) => {
     const c = document.createElement('canvas');
     c.width = w;
@@ -217,9 +246,10 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
       // long shadow, hatched "\"
       sweep(B, len, dx, dy, 1);
       hatchInto(hatchA);
-      // core close to each form, cross-hatched "/" (4c only)
+      // core close to each form, cross-hatched "/" (4c only); a share of the long
+      // shadow, so a lower sun stretches both
       if (opts.core !== false) {
-        const core = Math.min(len, Math.max(10, Math.min(w, h) * 0.06));
+        const core = len * (opts.coreRatio ?? 0.45);
         sweep(B, core, dx, dy, 1);
         hatchInto(hatchB);
       }
@@ -342,7 +372,7 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
     const base = Math.min(w, h);
     // short shadows keep the letters legible: on the 404 the shadow is all there is
     const capped = subject === 'word' && opts.shadowMax && capH > 0;
-    const sMax = w / h < 1.7 ? (opts.shadowMaxNarrow ?? opts.shadowMax!) : opts.shadowMax!;
+    const sMax = pick(w, h, opts.shadowMax, opts.shadowMaxNarrow, opts.shadowMaxTall)!;
     const Lmax = capped ? capH * sMax : subject === 'plan' ? base * 0.42 : base * 0.36;
     const Lmin = capped ? Lmax * 0.35 : base * 0.04;
     if (ptr.inside && opts.idle !== 'solar') {
@@ -353,7 +383,7 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
       // a word with a set sun (the hero) keeps its shadows within the drift range, so
       // they never fall through what sits under the word; the pointer sets the length
       if (subject === 'word' && opts.driftBase !== undefined) {
-        const amp = w / h < 1.7 ? (opts.driftAmpNarrow ?? opts.driftAmp ?? 0.9) : (opts.driftAmp ?? 0.9);
+        const amp = pick(w, h, opts.driftAmp, opts.driftAmpNarrow, opts.driftAmpTall) ?? 0.9;
         tAng = Math.min(opts.driftBase + amp, Math.max(opts.driftBase - amp, tAng));
       }
       const d = Math.min(1, Math.hypot(vx, vy) / (0.5 * Math.hypot(w, h)));
@@ -366,7 +396,7 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
     }
     if ((opts.idle ?? 'scroll') === 'drift') {
       const t = performance.now() / 9000;
-      const amp = w / h < 1.7 ? (opts.driftAmpNarrow ?? opts.driftAmp ?? 0.9) : (opts.driftAmp ?? 0.9);
+      const amp = pick(w, h, opts.driftAmp, opts.driftAmpNarrow, opts.driftAmpTall) ?? 0.9;
       tAng = (opts.driftBase ?? Math.PI * 0.25) + Math.sin(t) * amp;
       tLen = Lmin + (Lmax - Lmin) * (0.55 + 0.35 * Math.sin(t * 0.7));
       return;
@@ -395,11 +425,12 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
         ? ({ kind: 'paths', draw: drawPlanSolids } as const)
         : ({
             kind: 'word',
-            lines: (w / h < 1.7 && opts.linesNarrow) || opts.lines || ['PHENOM'],
-            fitW: w / h < 1.7 ? (opts.fitWNarrow ?? opts.fitW) : opts.fitW,
-            fitH: w / h < 1.7 ? (opts.fitHNarrow ?? opts.fitH) : opts.fitH,
-            offsetY: opts.offsetY,
-            offsetX: w / h < 1.7 ? (opts.offsetXNarrow ?? opts.offsetX) : opts.offsetX,
+            lines: pick(w, h, opts.lines, opts.linesNarrow, opts.linesTall) ?? ['PHENOM'],
+            fitW: pick(w, h, opts.fitW, opts.fitWNarrow, opts.fitWTall),
+            fitH: pick(w, h, opts.fitH, opts.fitHNarrow, opts.fitHTall),
+            offsetY: pick(w, h, opts.offsetY, undefined, opts.offsetYTall),
+            offsetX: pick(w, h, opts.offsetX, opts.offsetXNarrow, opts.offsetXTall),
+            gap: layout(w, h) === 'tall' ? opts.gapTall : undefined,
           } as const);
       // the shadow is computed at CSS resolution and only the hatch is drawn at device resolution
       mask = makeMask(p, w, h, shape, 4, 1);
@@ -408,14 +439,17 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
         for (let j = 0; j < mask.h; j++)
           for (let i = 0; i < mask.w; i++)
             if (mask.data[j * mask.w + i]) { if (j < top) top = j; if (j > bot) bot = j; break; }
-        capH = Math.max(0, bot - top) * mask.cell;
+        // one letter's cap height: the block, less the gaps between lines (Montserrat's
+        // cap height is about 0.7 of the type size)
+        const L = shape.kind === 'word' ? shape.lines.length : 1;
+        const gap = (shape.kind === 'word' && shape.gap) || 0.3;
+        capH = (Math.max(0, bot - top) * mask.cell) / (L + ((L - 1) * gap) / 0.7);
         // tell a host element (e.g. the hero, for the label under the word) where the
         // lowest shadow can reach, in CSS px from the top of the stage
         const host = stage.closest<HTMLElement>('[data-word-host]');
         if (host && opts.shadowMax) {
-          const narrow = w / h < 1.7;
-          const sMax = narrow ? (opts.shadowMaxNarrow ?? opts.shadowMax) : opts.shadowMax;
-          const amp = narrow ? (opts.driftAmpNarrow ?? opts.driftAmp ?? 0.9) : (opts.driftAmp ?? 0.9);
+          const sMax = pick(w, h, opts.shadowMax, opts.shadowMaxNarrow, opts.shadowMaxTall)!;
+          const amp = pick(w, h, opts.driftAmp, opts.driftAmpNarrow, opts.driftAmpTall) ?? 0.9;
           const steep = Math.min(Math.PI / 2, (opts.driftBase ?? Math.PI * 0.25) + amp);
           const below = (bot + 1) * mask.cell + capH * sMax * Math.sin(steep);
           host.style.setProperty('--word-below', `${Math.round(below)}px`);
@@ -457,7 +491,7 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
       }
       HB = mk(Math.round(w * dpr), Math.round(h * dpr));
       OUT = mk(Math.round(w * dpr), Math.round(h * dpr));
-      const spacing = ((w / h < 1.7 ? opts.spacingNarrow : undefined) ?? opts.spacing ?? 6) * dpr;
+      const spacing = (pick(w, h, opts.spacing, opts.spacingNarrow, opts.spacingTall) ?? 6) * dpr;
       const hctx = HB.getContext('2d')!;
       hatchA = hctx.createPattern(makeTile(a.colors.ink, spacing, 0.9 * dpr, 1), 'repeat');
       hatchB = hctx.createPattern(makeTile(a.colors.ink, spacing, 0.9 * dpr, -1), 'repeat');

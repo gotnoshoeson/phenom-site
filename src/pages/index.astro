@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Sketch from '../components/Sketch.astro';
 import sun from '../assets/fallbacks/4c_sun_hero.png';
-import sunStacked from '../assets/fallbacks/4c_sun_stacked.png';
+import sunColumn from '../assets/fallbacks/4c_sun_column.png';
 import { site } from '../data/site';
 
 // Home is the whole site for now: the hero, then an "Under construction" note.
@@ -24,10 +24,10 @@ import { site } from '../data/site';
         rule="the letters dissolve into light; only their long cast shadows are drawn"
         alt="PHENOM, drawn only by its own hatched shadows."
         fallback={sun}
-        fallbackMobile={sunStacked}
+        fallbackMobile={sunColumn}
         fit="contain"
-        mobileMedia="(max-aspect-ratio: 3/2)"
-        opts={{ subject: 'word', lines: ['PHENOM'], linesNarrow: ['PHE', 'NOM'], idle: 'drift', core: true, spacing: 5, fitW: 0.62, fitH: 0.5, fitWNarrow: 0.52, fitHNarrow: 0.4, spacingNarrow: 3.2, offsetY: -0.05, shadowMax: 0.95, shadowMaxNarrow: 0.6, driftBase: 0.32, driftAmp: 0.18, driftAmpNarrow: 0.12 }}
+        mobileMedia="(max-aspect-ratio: 2/3)"
+        opts={{ subject: 'word', lines: ['PHENOM'], idle: 'drift', core: true, spacing: 5, fitW: 0.62, fitH: 0.5, spacingNarrow: 3.2, offsetY: -0.05, shadowMax: 0.95, driftBase: 0.32, driftAmp: 0.18, linesTall: ['P', 'H', 'E', 'N', 'O', 'M'], tallBelow: 0.75, fitWTall: 0.5, fitHTall: 0.66, gapTall: 0.16, offsetYTall: -0.06, offsetXTall: -0.07, spacingTall: 3.2, shadowMaxTall: 1.2, driftAmpTall: 0.18 }}
         caption={false}
         bare
         eager
@@ -80,36 +80,35 @@ import { site } from '../data/site';
     height: 100%;
     aspect-ratio: auto;
   }
-  /* the still render (reduced motion, no JavaScript) sits in a centred box the
-     size of the live word: letters at about 62% of the width (52% stacked), the
-     box 46% of the height, so the label below never meets it */
+  /* the still render (reduced motion, no JavaScript) sits in a box the size of the
+     live word: letters at about 62% of the width, centred 5% above the middle like
+     the live word (offsetY), the box 46% of the height, so the label never meets it */
   .hero-stage :global(.hero-sketch .sketch-fallback img) {
     position: absolute;
-    top: 27%;
+    top: 22%;
     left: 11.5%;
     width: 77%;
     height: 46%;
   }
-  @media (max-aspect-ratio: 3/2) {
+  /* portrait phones: the letters stacked in a column (4c_sun_column.png), sized by
+     the height like the live sketch's tall layout (fitHTall, offsetYTall), and moved
+     left with it (offsetXTall), so the column and its shadows sit centred together */
+  @media (max-aspect-ratio: 2/3) {
     .hero-stage :global(.hero-sketch .sketch-fallback img) {
-      left: 16%;
-      width: 68%;
-    }
-  }
-  /* portrait phones: the word is width-bound, so the box is shorter */
-  @media (max-aspect-ratio: 3/4) {
-    .hero-stage :global(.hero-sketch .sketch-fallback img) {
-      top: 36%;
-      height: 28%;
+      top: 9.5%;
+      left: -7%;
+      width: 100%;
+      height: 69%;
     }
   }
   /* centred under the word, just clear of the lowest shadow; the sun sketch sets
-     --word-below, and the fallbacks are close to these defaults */
+     --word-below. Until it does (and for the still), the one-line word is width-bound,
+     so its lowest shadow sits about 8.6vw below its centre (45%) */
   .hero-sub {
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(var(--word-below, 73%) + clamp(14px, 2vw, 24px));
+    top: calc(var(--word-below, calc(45% + 8.6vw)) + clamp(14px, 2vw, 24px));
     margin: 0;
     text-align: center;
     pointer-events: none;
@@ -123,12 +122,12 @@ import { site } from '../data/site';
   }
   @media (max-aspect-ratio: 3/2) {
     .hero-sub {
-      top: calc(var(--word-below, 73%) + 14px);
+      top: calc(var(--word-below, calc(45% + 8.6vw)) + 14px);
     }
   }
-  @media (max-aspect-ratio: 3/4) {
+  @media (max-aspect-ratio: 2/3) {
     .hero-sub {
-      top: calc(var(--word-below, 64%) + 14px);
+      top: calc(var(--word-below, 79%) + 14px);
     }
   }
   .hero-below {
