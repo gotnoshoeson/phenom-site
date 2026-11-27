@@ -57,7 +57,7 @@ const action = cta?.action ?? ctaLabel;
         ) : (
           <>
             <span class="label">Studio</span>
-            <p class="sheet-studio"><strong>{site.name}</strong><br />Design of Spaces<br />ADUs, additions, new homes</p>
+            <p class="sheet-studio"><strong>{site.name}</strong><br />Design of Space<br />ADUs, additions, new homes</p>
             <p class="mono small muted">{site.tagline}</p>
           </>
         )}
@@ -66,7 +66,7 @@ const action = cta?.action ?? ctaLabel;
         <div class="c-sheet l"><dt>Sheet</dt><dd>{num}{numbered && <span class="of"> / {String(sheets.length).padStart(2, "0")}</span>}</dd></div>
         <div><dt>Title</dt><dd>{title}</dd></div>
         <div class="full"><dt>Project</dt><dd>Yours: a remodel, an ADU, an addition or a new home</dd></div>
-        {cta && <div class="full"><dt>Studio</dt><dd>{site.name}<br />Design of Spaces</dd></div>}
+        {cta && <div class="full"><dt>Studio</dt><dd>{site.name}<br />Design of Space</dd></div>}
         {area && (
           <div class="full"><dt>Service area</dt><dd><ul class="city-cols">{cities.map((c) => <li>{c}</li>)}</ul></dd></div>
         )}
@@ -116,7 +116,7 @@ const action = cta?.action ?? ctaLabel;
     align-content: start;
     padding: clamp(20px, 3.5vw, 40px);
   }
-  /* three text styles on Home: Lead (this), Label (mono 13px) and the hero's Design of Spaces */
+  /* three text styles on Home: Lead (this), Label (mono 13px) and the hero's Design of Space */
 
   .cta-card {
     display: grid;
