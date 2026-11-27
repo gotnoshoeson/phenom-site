@@ -31,8 +31,6 @@ export type Shape =
       fitW?: number;
       /** share of the height the block may fill (default 0.5 for one line, 0.7 for two) */
       fitH?: number;
-      /** space between lines, as a share of the type size (default 0.3) */
-      gap?: number;
     }
   | { kind: 'paths'; draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void };
 
@@ -63,13 +61,13 @@ export function drawWord(ctx: CanvasRenderingContext2D, w: number, h: number, s:
     const byW = (w * (s.fitW ?? 0.84)) / (measure(longest, 100) / 100);
     const lh = 1.04;
     const L = lines.length;
-    const byH = (h * (s.fitH ?? (L > 1 ? 0.7 : 0.5))) / (0.72 * L + (s.gap ?? 0.3) * (L - 1)) / lh;
+    const byH = (h * (s.fitH ?? (L > 1 ? 0.7 : 0.5))) / (0.72 * L + 0.3 * (L - 1)) / lh;
     size = Math.min(byW, byH);
   }
   ctx.font = `${s.weight ?? 900} ${size}px ${FONT_FAMILY}`;
   const m = ctx.measureText('H');
   const capH = m.actualBoundingBoxAscent || size * 0.7;
-  const gap = size * (s.gap ?? 0.3);
+  const gap = size * 0.3;
   const blockH = lines.length * capH + (lines.length - 1) * gap;
   let y = (h - blockH) / 2 + capH + (s.offsetY ?? 0) * h;
   ctx.textBaseline = 'alphabetic';

@@ -13,18 +13,15 @@ interface Opts {
   /** word mode on narrow stages (width / height under 1.7), e.g. ['PHE', 'NOM'] */
   linesNarrow?: string[];
   /**
-   * word mode on tall stages (width / height under `tallBelow`), e.g. one letter per
-   * line. The other *Tall settings apply only then, and fall back to *Narrow.
+   * word mode on tall stages (width / height under `tallBelow`: portrait phones). Set
+   * it to switch the tall layout on; the other *Tall settings apply only then, and
+   * fall back to *Narrow.
    */
   linesTall?: string[];
   /** the width / height below which a stage counts as tall (default 0.75) */
   tallBelow?: number;
   fitWTall?: number;
   fitHTall?: number;
-  offsetYTall?: number;
-  offsetXTall?: number;
-  /** space between lines on tall stages, as a share of the type size (default 0.3) */
-  gapTall?: number;
   spacingTall?: number;
   shadowMaxTall?: number;
   driftAmpTall?: number;
@@ -35,6 +32,12 @@ interface Opts {
   core?: boolean;
   /** the core's length as a share of the long shadow's, so both grow and shrink together (default 0.45) */
   coreRatio?: number;
+  /**
+   * turn the hatch with the sun: at the resting direction (driftBase) the lines sit at
+   * 45° as in the study, and they rotate by however far the sun swings from it. The
+   * lines are then stroked each frame instead of filled from a 45° tile. Off: fixed 45°.
+   */
+  turnHatch?: boolean;
   /** solar mode: city name -> latitude in degrees north */
   cities?: Record<string, number>;
   /** word mode: share of the width / height the letters may fill */
@@ -169,6 +172,8 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
     readout.replaceChildren(...nodes);
   };
   let hatchA: CanvasPattern | null, hatchB: CanvasPattern | null;
+  /** turnHatch: line spacing and width in device px, and the ink */
+  let hatchSp = 6, hatchW = 1, hatchInk = '#000';
   let ang = 0, len = 0, tAng = 0, tLen = 0;
   let first = true;
   /** cap height of the set letters in CSS px (word mode) */
@@ -222,15 +227,35 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
     d.globalCompositeOperation = 'source-over';
   }
 
-  /** Fill the swept mask in B with a hatch at device resolution and add it to OUT. */
-  function hatchInto(pattern: CanvasPattern | null) {
+  /**
+   * Fill the swept mask in B with a hatch at device resolution and add it to OUT: a
+   * fixed 45° tile (a pattern), or parallel lines stroked at `hatch` radians.
+   */
+  function hatchInto(hatch: CanvasPattern | null | number) {
     const h = HB.getContext('2d')!;
     h.globalCompositeOperation = 'copy';
     h.imageSmoothingEnabled = true;
     h.drawImage(B, 0, 0, HB.width, HB.height);
     h.globalCompositeOperation = 'source-in';
-    h.fillStyle = pattern!;
-    h.fillRect(0, 0, HB.width, HB.height);
+    if (typeof hatch === 'number') {
+      // lines across the whole canvas, through its centre, so they turn about it
+      const W = HB.width, H = HB.height;
+      const R = Math.hypot(W, H) / 2 + hatchSp;
+      const ux = Math.cos(hatch), uy = Math.sin(hatch);
+      const n = Math.ceil(R / hatchSp);
+      h.beginPath();
+      for (let k = -n; k <= n; k++) {
+        const ox = W / 2 - uy * k * hatchSp, oy = H / 2 + ux * k * hatchSp;
+        h.moveTo(ox - ux * R, oy - uy * R);
+        h.lineTo(ox + ux * R, oy + uy * R);
+      }
+      h.strokeStyle = hatchInk;
+      h.lineWidth = hatchW;
+      h.stroke();
+    } else {
+      h.fillStyle = hatch!;
+      h.fillRect(0, 0, HB.width, HB.height);
+    }
     h.globalCompositeOperation = 'source-over';
     OUT.getContext('2d')!.drawImage(HB, 0, 0);
   }
@@ -242,16 +267,18 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
     const o = OUT.getContext('2d')!;
     o.clearRect(0, 0, OUT.width, OUT.height);
 
+    // turnHatch: how far the sun has swung from its resting direction
+    const turn = opts.turnHatch ? ang - (opts.driftBase ?? Math.PI / 4) : 0;
     if (len > 0.5) {
-      // long shadow, hatched "\"
+      // long shadow, hatched "\" (45°, turned with the sun if turnHatch)
       sweep(B, len, dx, dy, 1);
-      hatchInto(hatchA);
+      hatchInto(opts.turnHatch ? Math.PI / 4 + turn : hatchA);
       // core close to each form, cross-hatched "/" (4c only); a share of the long
       // shadow, so a lower sun stretches both
       if (opts.core !== false) {
         const core = len * (opts.coreRatio ?? 0.45);
         sweep(B, core, dx, dy, 1);
-        hatchInto(hatchB);
+        hatchInto(opts.turnHatch ? -Math.PI / 4 + turn : hatchB);
       }
     }
 
@@ -428,9 +455,8 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
             lines: pick(w, h, opts.lines, opts.linesNarrow, opts.linesTall) ?? ['PHENOM'],
             fitW: pick(w, h, opts.fitW, opts.fitWNarrow, opts.fitWTall),
             fitH: pick(w, h, opts.fitH, opts.fitHNarrow, opts.fitHTall),
-            offsetY: pick(w, h, opts.offsetY, undefined, opts.offsetYTall),
-            offsetX: pick(w, h, opts.offsetX, opts.offsetXNarrow, opts.offsetXTall),
-            gap: layout(w, h) === 'tall' ? opts.gapTall : undefined,
+            offsetY: opts.offsetY,
+            offsetX: pick(w, h, opts.offsetX, opts.offsetXNarrow),
           } as const);
       // the shadow is computed at CSS resolution and only the hatch is drawn at device resolution
       mask = makeMask(p, w, h, shape, 4, 1);
@@ -439,11 +465,10 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
         for (let j = 0; j < mask.h; j++)
           for (let i = 0; i < mask.w; i++)
             if (mask.data[j * mask.w + i]) { if (j < top) top = j; if (j > bot) bot = j; break; }
-        // one letter's cap height: the block, less the gaps between lines (Montserrat's
-        // cap height is about 0.7 of the type size)
+        // one letter's cap height: the block, less the gaps between lines (drawWord
+        // leaves 0.3 of the type size between lines; the cap height is about 0.7 of it)
         const L = shape.kind === 'word' ? shape.lines.length : 1;
-        const gap = (shape.kind === 'word' && shape.gap) || 0.3;
-        capH = (Math.max(0, bot - top) * mask.cell) / (L + ((L - 1) * gap) / 0.7);
+        capH = (Math.max(0, bot - top) * mask.cell) / (L + ((L - 1) * 0.3) / 0.7);
         // tell a host element (e.g. the hero, for the label under the word) where the
         // lowest shadow can reach, in CSS px from the top of the stage
         const host = stage.closest<HTMLElement>('[data-word-host]');
@@ -495,6 +520,9 @@ export function mount(P5: P5Ctor, stage: HTMLElement, opts: Opts) {
       const hctx = HB.getContext('2d')!;
       hatchA = hctx.createPattern(makeTile(a.colors.ink, spacing, 0.9 * dpr, 1), 'repeat');
       hatchB = hctx.createPattern(makeTile(a.colors.ink, spacing, 0.9 * dpr, -1), 'repeat');
+      hatchSp = spacing;
+      hatchW = 0.9 * dpr;
+      hatchInk = a.colors.ink;
       solarWake = a.wake;
       target(a);
       if (first) {
